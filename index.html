@@ -280,7 +280,7 @@
           <input id="rememberSetting" type="checkbox" checked>
         </div>
       </div>
-      <button class="secondary-button" id="reenterFullscreen" type="button">Вернуться в полноэкранный режим</button>
+      <button class="secondary-button" id="exitFullscreen" type="button">Выйти из полноэкранного режима</button>
       <button class="secondary-button danger-button" id="clearSettings" type="button">Сбросить настройки и быстрые ссылки</button>
       <p class="fine-print">Настройки хранятся только в этом браузере. Для этой функции не нужен аккаунт.</p>
     </div>
@@ -380,13 +380,13 @@
         var query = searchInput.value.trim();
         if (!query) { searchInput.focus(); return; }
         var engines = {
-          google: "https://www.google.com/search",
-          yandex: "https://yandex.com/search/",
-          bing: "https://www.bing.com/search",
-          duckduckgo: "https://duckduckgo.com/"
+          google: { url: "https://www.google.com/search", parameter: "q" },
+          yandex: { url: "https://yandex.com/search/", parameter: "text" },
+          bing: { url: "https://www.bing.com/search", parameter: "q" },
+          duckduckgo: { url: "https://duckduckgo.com/", parameter: "q" }
         };
         var target = engines[settings.searchEngine] || engines.google;
-        window.open(target + "?q=" + encodeURIComponent(query), "_blank", "noopener,noreferrer");
+        window.open(target.url + "?" + target.parameter + "=" + encodeURIComponent(query), "_blank", "noopener,noreferrer");
       });
 
       function renderShortcuts() {
@@ -570,11 +570,14 @@
         settings.rememberFullscreen = rememberChoice.checked;
         rememberSetting.checked = rememberChoice.checked;
       });
-      document.getElementById("reenterFullscreen").addEventListener("click", function () {
+      document.getElementById("exitFullscreen").addEventListener("click", async function () {
         closeSettings();
-        if (document.fullscreenElement) return;
-        rememberChoice.checked = settings.rememberFullscreen;
-        showGate("");
+        if (document.fullscreenElement && document.exitFullscreen) {
+          try { await document.exitFullscreen(); }
+          catch (error) { showGate("Не удалось выйти из полноэкранного режима."); }
+        } else {
+          showGate("Полноэкранный режим выключен. Нажми кнопку входа, чтобы продолжить.");
+        }
       });
       document.getElementById("clearSettings").addEventListener("click", function () {
         try { localStorage.removeItem(STORAGE_KEY); } catch (error) {}
